@@ -7,7 +7,7 @@ pipeline {
         // HARBOR_PROJECT = 'mirahasina'
         HARBOR_PROJECT = 'paositra'
         IMAGE_NAME     = 'mon-app'
-        IMAGE_TAG      = "${env.BUILD_NUMBER}
+        IMAGE_TAG      = "${env.BUILD_NUMBER}"
         // IMAGE_NAME     = 'wine-quality'
         IMAGE_TAG      = "${env.BUILD_NUMBER}"
         REPORT_DIR     = 'trivy-reports'
@@ -91,22 +91,45 @@ pipeline {
             }
         }
 
-        stage('Push to Docker Hub') {
-            steps {
-                withCredentials([usernamePassword(
-                    credentialsId: 'harbor-credentials',
-                    usernameVariable: 'DOCKER_USER',
-                    passwordVariable: 'DOCKER_PASS'
-                )]) {
-                    sh """
-                        echo \$DOCKER_PASS | docker login ${HARBOR_URL} -u \$DOCKER_USER --password-stdin
-                        docker push ${HARBOR_PROJECT}/${IMAGE_NAME}:${IMAGE_TAG}
-                        docker push ${HARBOR_PROJECT}/${IMAGE_NAME}:latest
-                        docker logout ${HARBOR_URL}
-                    """
-                }
-            }
+
+
+        stage('Push to Harbor') {
+    steps {
+        withCredentials([usernamePassword(
+            credentialsId: 'harbor-credentials',
+            usernameVariable: 'DOCKER_USER',
+            passwordVariable: 'DOCKER_PASS'
+        )]) {
+            sh """
+                echo \$DOCKER_PASS | docker login ${HARBOR_URL} -u \$DOCKER_USER --password-stdin
+
+                docker tag ${IMAGE_NAME}:${IMAGE_TAG} ${HARBOR_URL}/${HARBOR_PROJECT}/${IMAGE_NAME}:${IMAGE_TAG}
+                docker tag ${IMAGE_NAME}:${IMAGE_TAG} ${HARBOR_URL}/${HARBOR_PROJECT}/${IMAGE_NAME}:latest
+
+                docker push ${HARBOR_URL}/${HARBOR_PROJECT}/${IMAGE_NAME}:${IMAGE_TAG}
+                docker push ${HARBOR_URL}/${HARBOR_PROJECT}/${IMAGE_NAME}:latest
+
+                docker logout ${HARBOR_URL}
+            """
         }
+    }
+}
+        // stage('Push to Docker Hub') {
+        //     steps {
+        //         withCredentials([usernamePassword(
+        //             credentialsId: 'harbor-credentials',
+        //             usernameVariable: 'DOCKER_USER',
+        //             passwordVariable: 'DOCKER_PASS'
+        //         )]) {
+        //             sh """
+        //                 echo \$DOCKER_PASS | docker login ${HARBOR_URL} -u \$DOCKER_USER --password-stdin
+        //                 docker push ${HARBOR_PROJECT}/${IMAGE_NAME}:${IMAGE_TAG}
+        //                 docker push ${HARBOR_PROJECT}/${IMAGE_NAME}:latest
+        //                 docker logout ${HARBOR_URL}
+        //             """
+        //         }
+        //     }
+        // }
 
         stage('Deploy') {
             steps {
