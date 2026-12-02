@@ -1,17 +1,24 @@
 pipeline {
     agent any
 
-    environment {
-        // HARBOR_URL     = 'docker.io'
-         HARBOR_URL     = '192.168.88.47:9088' 
-        // HARBOR_PROJECT = 'mirahasina'
+    // environment {
+    //      HARBOR_URL     = 'docker.io'
+    //      HARBOR_URL     = '192.168.88.47:9088' 
+    //      HARBOR_PROJECT = 'mirahasina'
+    //     HARBOR_PROJECT = 'paositra'
+    //      IMAGE_NAME     = 'mon-app'
+    //     IMAGE_TAG      = "${env.BUILD_NUMBER}" 
+    //     IMAGE_NAME     = 'wine-quality'
+    //      IMAGE_TAG      = "${env.BUILD_NUMBER}"
+    //     REPORT_DIR     = 'trivy-reports'
+    //     TRIVY_CACHE    = '/tmp/trivy-cache'
+    // }
+      environment {
+        HARBOR_URL     = '192.168.88.47:9088'
         HARBOR_PROJECT = 'paositra'
-        // IMAGE_NAME     = 'mon-app'
-        IMAGE_TAG      = "${env.BUILD_NUMBER}" 
-        IMAGE_NAME     = 'wine-quality'
-        // IMAGE_TAG      = "${env.BUILD_NUMBER}"
-        REPORT_DIR     = 'trivy-reports'
-        TRIVY_CACHE    = '/tmp/trivy-cache'
+        IMAGE_NAME     = 'mon-app'
+        IMAGE_TAG      = "${env.BUILD_NUMBER}"
+        FULL_IMAGE     = "${HARBOR_URL}/${HARBOR_PROJECT}/${IMAGE_NAME}"
     }
 
     stages {
@@ -35,17 +42,23 @@ pipeline {
                 bash -c "pip install --timeout=1000 -q -r requirements.txt && python tests/test_predict.py"
         '''
     }
-}
 
-        stage('Docker Build') {
+            stage('Build') {
             steps {
-                sh """
-                    docker build -t ${HARBOR_PROJECT}/${IMAGE_NAME}:${IMAGE_TAG} .
-                    docker tag ${HARBOR_PROJECT}/${IMAGE_NAME}:${IMAGE_TAG} \\
-                               ${HARBOR_PROJECT}/${IMAGE_NAME}:latest
-                """
+                sh "docker build -t ${FULL_IMAGE}:${IMAGE_TAG} -t ${FULL_IMAGE}:latest ."
             }
         }
+}
+
+        // stage('Docker Build') {
+        //     steps {
+        //         sh """
+        //             docker build -t ${HARBOR_PROJECT}/${IMAGE_NAME}:${IMAGE_TAG} .
+        //             docker tag ${HARBOR_PROJECT}/${IMAGE_NAME}:${IMAGE_TAG} \\
+        //                        ${HARBOR_PROJECT}/${IMAGE_NAME}:latest
+        //         """
+        //     }
+        // }
 
         stage('Security Scan (Trivy)') {
             steps {
@@ -93,27 +106,23 @@ pipeline {
 
 
 
-        stage('Push to Harbor') {
-    steps {
-        withCredentials([usernamePassword(
-            credentialsId: 'harbor-credentials',
-            usernameVariable: 'DOCKER_USER',
-            passwordVariable: 'DOCKER_PASS'
-        )]) {
-            sh """
-                echo \$DOCKER_PASS | docker login ${HARBOR_URL} -u \$DOCKER_USER --password-stdin
-
-                docker tag ${IMAGE_NAME}:${IMAGE_TAG} ${HARBOR_URL}/${HARBOR_PROJECT}/${IMAGE_NAME}:${IMAGE_TAG}
-                docker tag ${IMAGE_NAME}:${IMAGE_TAG} ${HARBOR_URL}/${HARBOR_PROJECT}/${IMAGE_NAME}:latest
-
-                docker push ${HARBOR_URL}/${HARBOR_PROJECT}/${IMAGE_NAME}:${IMAGE_TAG}
-                docker push ${HARBOR_URL}/${HARBOR_PROJECT}/${IMAGE_NAME}:latest
-
-                docker logout ${HARBOR_URL}
-            """
+     stage('Push to Harbor') {
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: 'harbor-credentials',
+                    usernameVariable: 'DOCKER_USER',
+                    passwordVariable: 'DOCKER_PASS'
+                )]) {
+                    sh '''
+                        echo "$DOCKER_PASS" | docker login ${HARBOR_URL} -u "$DOCKER_USER" --password-stdin
+                        docker push ${FULL_IMAGE}:${IMAGE_TAG}
+                        docker push ${FULL_IMAGE}:latest
+                        docker logout ${HARBOR_URL}
+                    '''
+                }
+            }
         }
     }
-}
         // stage('Push to Docker Hub') {
         //     steps {
         //         withCredentials([usernamePassword(
