@@ -13,14 +13,14 @@ pipeline {
     //     REPORT_DIR     = 'trivy-reports'
     //     TRIVY_CACHE    = '/tmp/trivy-cache'
     // }
-      environment {
+      
+    environment {
         HARBOR_URL     = '192.168.88.47:9088'
         HARBOR_PROJECT = 'paositra'
         IMAGE_NAME     = 'mon-app'
         IMAGE_TAG      = "${env.BUILD_NUMBER}"
         FULL_IMAGE     = "${HARBOR_URL}/${HARBOR_PROJECT}/${IMAGE_NAME}"
     }
-
     stages {
 
         stage('Checkout') {
