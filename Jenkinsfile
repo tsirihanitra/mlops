@@ -6,9 +6,9 @@ pipeline {
          HARBOR_URL     = '192.168.88.47:9088' 
         // HARBOR_PROJECT = 'mirahasina'
         HARBOR_PROJECT = 'paositra'
-        IMAGE_NAME     = 'mon-app'
+        // IMAGE_NAME     = 'mon-app'
         IMAGE_TAG      = "${env.BUILD_NUMBER}" 
-        // IMAGE_NAME     = 'wine-quality'
+        IMAGE_NAME     = 'wine-quality'
         // IMAGE_TAG      = "${env.BUILD_NUMBER}"
         REPORT_DIR     = 'trivy-reports'
         TRIVY_CACHE    = '/tmp/trivy-cache'
